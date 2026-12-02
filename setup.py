@@ -56,6 +56,7 @@ setup(
             'waypoint_manager_node = vessel_system.usv_path_manager:main_waypoints',
             'surface_path_follower = vessel_system.usv_path_manager:main_continuous',
             'deck_takeoff = vessel_system.uav_controller:main_deck',
+            'px4_fleet_sitl = vessel_system.px4_sitl:main',
         ],
     },
 )
