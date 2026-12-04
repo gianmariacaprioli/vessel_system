@@ -50,6 +50,7 @@ setup(
             'uav_controller = vessel_system.uav_controller:main',
             'x500wp_manager = vessel_system.uav_controller:main',
             'uuv_controller = vessel_system.uuv_controller:main',
+            'trajectory_visualizer = vessel_system.trajectory_visualizer:main',
             # Keep existing ros2 run commands valid while launch files use the new names.
             'controller_node = vessel_system.usv_controller:main',
             'motor_mixer = vessel_system.usv_motor_mixer:main',

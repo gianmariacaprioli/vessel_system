@@ -47,10 +47,21 @@ def fleet(context):
     actions = [GroupAction([include(
         'sim', headless=LaunchConfiguration('headless'),
         start_gz_gui=LaunchConfiguration('start_gz_gui'),
-        start_rviz='false',
+        start_rviz=LaunchConfiguration('start_rviz'),
+        rviz_config='fleet_viz.rviz',
         # The fleet explicitly spawns vehicles here, with different initial poses.
         **{f'spawn_{name}': 'false' for name in ('tug_boat', 'nautilus', 'uuv', 'uav')},
-    )]), enabled(
+    )]), Node(
+        package='vessel_system', executable='trajectory_visualizer',
+        name='fleet_trajectory_visualizer', output='screen',
+        parameters=[{
+            'use_sim_time': True,
+            'frame_id': world,
+            'waypoint_file': waypoint_file,
+            'uav_altitudes': [14.0, 19.0] if viana else [24.0, 31.0],
+        }],
+        condition=IfCondition(LaunchConfiguration('show_trajectories')),
+    ), enabled(
         'tug_boat',
         include('spawn_tug_boat', x='34.0' if viana else '39.555',
                 y='-42.0' if viana else '0.0', z='0.24',
@@ -101,6 +112,8 @@ def generate_launch_description():
         DeclareLaunchArgument('waypoint_file', default_value=''),
         DeclareLaunchArgument('headless', default_value='false'),
         DeclareLaunchArgument('start_gz_gui', default_value='true'),
+        DeclareLaunchArgument('start_rviz', default_value='false'),
+        DeclareLaunchArgument('show_trajectories', default_value='true'),
         *[DeclareLaunchArgument(f'spawn_{name}', default_value='true') for name in VEHICLES],
         OpaqueFunction(function=fleet),
     ])
