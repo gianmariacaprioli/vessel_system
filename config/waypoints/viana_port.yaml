@@ -18,16 +18,22 @@ routes:
   x500:
   - latitude: 41.6856529194
     longitude: -8.838782616
+    altitude: 14.0
   - latitude: 41.6855409359
     longitude: -8.838577
+    altitude: 14.0
   - latitude: 41.6856529194
     longitude: -8.838371384
+    altitude: 14.0
   - latitude: 41.6858341126
     longitude: -8.8384499223
+    altitude: 14.0
   - latitude: 41.6858341126
     longitude: -8.8387040777
+    altitude: 14.0
   - latitude: 41.6856529194
     longitude: -8.838782616
+    altitude: 14.0
   uuv_bluerov2_heavy:
   - latitude: 41.6855409359
     longitude: -8.838577
@@ -59,30 +65,44 @@ routes:
   x500_1:
   - latitude: 41.6858650641
     longitude: -8.838577
+    altitude: 14.0
   - latitude: 41.6857480178
     longitude: -8.8387811865
+    altitude: 14.0
   - latitude: 41.6855679466
     longitude: -8.8387091207
+    altitude: 14.0
   - latitude: 41.6855679466
     longitude: -8.8384448793
+    altitude: 14.0
   - latitude: 41.6857480178
     longitude: -8.8383728135
+    altitude: 14.0
   - latitude: 41.6858650641
     longitude: -8.838577
+    altitude: 14.0
   x500_2:
   - latitude: 41.685928089
     longitude: -8.8385049342
+    altitude: 19.0
   - latitude: 41.6858560605
     longitude: -8.8382887367
+    altitude: 19.0
   - latitude: 41.6856759893
     longitude: -8.8382767257
+    altitude: 19.0
   - latitude: 41.6854869146
     longitude: -8.8384568903
+    altitude: 19.0
   - latitude: 41.6854959181
     longitude: -8.8387331426
+    altitude: 19.0
   - latitude: 41.6856849929
     longitude: -8.8388532524
+    altitude: 19.0
   - latitude: 41.6858650641
     longitude: -8.8387571646
+    altitude: 19.0
   - latitude: 41.685928089
     longitude: -8.8385049342
+    altitude: 19.0

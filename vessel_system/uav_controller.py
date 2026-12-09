@@ -37,16 +37,21 @@ class X500WaypointManager(Node):
         route = self.declare_parameter('route_name', vehicle).value
         path = self.declare_parameter('waypoint_file', '').value
         coordinates = self.declare_parameter('waypoints_xy', Parameter.Type.DOUBLE_ARRAY).value
+        self.takeoff_altitude = self.declare_parameter('takeoff_altitude', 10.0).value
         self.origin = (36.509513, -6.263074)
         if self.takeoff_only:
             self.waypoints = []
         elif path or coordinates is None:
             self.origin, self.waypoints = load_waypoints(
-                path or waypoint_config('cadiz_bay'), route)
+                path or waypoint_config('cadiz_bay'), route,
+                with_altitude=True)
         else:
             if not coordinates or len(coordinates) % 2 or not all(map(math.isfinite, coordinates)):
                 raise ValueError('waypoints_xy must contain finite ENU x/y pairs')
-            self.waypoints = list(zip(coordinates[::2], coordinates[1::2]))
+            self.waypoints = [
+                (x, y, self.takeoff_altitude)
+                for x, y in zip(coordinates[::2], coordinates[1::2])
+            ]
         self.return_to_takeoff = self.declare_parameter('return_to_takeoff', False).value
 
         # ------------------------------------------------------------
@@ -56,8 +61,6 @@ class X500WaypointManager(Node):
         self.yaw = 0.0
 
         self.current_wp = 0
-
-        self.takeoff_altitude = self.declare_parameter('takeoff_altitude', 10.0).value
 
         self.takeoff_delay = self.declare_parameter('takeoff_delay', 0.0).value
         self.takeoff_ready_at = None
@@ -133,8 +136,9 @@ class X500WaypointManager(Node):
         self.get_logger().info('X500 waypoint manager started')
 
         if self.column_orbit_radius <= 0.0:
-            for i, (x, y) in enumerate(self.waypoints):
-                self.get_logger().info(f'WP{i}: E={x:.1f} m N={y:.1f} m')
+            for i, (x, y, altitude) in enumerate(self.waypoints):
+                self.get_logger().info(
+                    f'WP{i}: E={x:.1f} m N={y:.1f} m altitude={altitude:.1f} m')
 
     # ------------------------------------------------------------
     # GPS -> local ENU
@@ -291,9 +295,10 @@ class X500WaypointManager(Node):
                     (
                         self.column_orbit_radius * math.cos(angle + math.tau * step / 16),
                         self.column_orbit_radius * math.sin(angle + math.tau * step / 16),
+                        self.takeoff_altitude,
                     )
                     for step in range(17)
-                ] + [self.takeoff_xy]
+                ] + [(*self.takeoff_xy, self.takeoff_altitude)]
                 self.get_logger().info(f'Column orbit planned from takeoff point ({x:.2f}, {y:.2f})')
 
             error_z = self.takeoff_altitude - z
@@ -364,10 +369,11 @@ class X500WaypointManager(Node):
         # --------------------------------------------------------
         # CURRENT WAYPOINT
         # --------------------------------------------------------
-        target_x, target_y = self.waypoints[self.current_wp]
+        target_x, target_y, target_altitude = self.waypoints[self.current_wp]
 
         error_x = target_x - x
         error_y = target_y - y
+        error_z = target_altitude - z
 
         distance = math.sqrt(
             error_x ** 2 +
@@ -377,7 +383,8 @@ class X500WaypointManager(Node):
         # --------------------------------------------------------
         # Waypoint reached
         # --------------------------------------------------------
-        if distance < self.position_tolerance:
+        if (distance < self.position_tolerance
+                and abs(error_z) < self.altitude_tolerance):
             if self.takeoff_xy is None:
                 self.publish_velocity(0.0, 0.0, 0.0)
 
@@ -413,9 +420,7 @@ class X500WaypointManager(Node):
             vy *= scale
 
         # Maintain altitude
-        vz = self.kp_z * (
-            self.takeoff_altitude - z
-        )
+        vz = self.kp_z * error_z
 
         vz = self.clamp(
             vz,
@@ -432,7 +437,8 @@ class X500WaypointManager(Node):
         self.get_logger().info(
             f'WP{self.current_wp}: '
             f'pos=({x:.1f}, {y:.1f}, {z:.1f}) '
-            f'error=({error_x:.1f}, {error_y:.1f}) '
+            f'target=({target_x:.1f}, {target_y:.1f}, {target_altitude:.1f}) '
+            f'error=({error_x:.1f}, {error_y:.1f}, {error_z:.1f}) '
             f'd={distance:.1f} m',
             throttle_duration_sec=1.0
         )

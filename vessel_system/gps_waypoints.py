@@ -42,8 +42,10 @@ def _position(mapping):
     return latitude, longitude
 
 
-def load_waypoints(path, namespace, *, with_depth=False):
+def load_waypoints(path, namespace, *, with_depth=False, with_altitude=False):
     """Return the common world origin and the selected route in local metres."""
+    if with_depth and with_altitude:
+        raise ValueError('depth and altitude cannot be requested together')
     try:
         with open(path, encoding='utf-8') as stream:
             mission = yaml.safe_load(stream)
@@ -59,6 +61,8 @@ def load_waypoints(path, namespace, *, with_depth=False):
                 if depth < 0:
                     raise ValueError('depth is positive down and must be nonnegative')
                 xy = (*xy, depth)
+            elif with_altitude:
+                xy = (*xy, _coordinate(waypoint['altitude'], 'altitude'))
             points.append(xy)
         return origin, points
     except (OSError, KeyError, TypeError, ValueError, yaml.YAMLError) as exc:

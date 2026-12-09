@@ -322,38 +322,55 @@ routes:
   x500:
   - latitude: 41.686526
     longitude: -9.0573128999
+    altitude: 24.0
   - latitude: 41.6865570096
     longitude: -9.0573211285
+    altitude: 24.0
   - latitude: 41.6865832983
     longitude: -9.0573445617
+    altitude: 24.0
   - latitude: 41.6866008638
     longitude: -9.0573796319
+    altitude: 24.0
   - latitude: 41.686607032
     longitude: -9.057421
+    altitude: 24.0
   - latitude: 41.6866008638
     longitude: -9.0574623681
+    altitude: 24.0
   - latitude: 41.6865832983
     longitude: -9.0574974383
+    altitude: 24.0
   - latitude: 41.6865570096
     longitude: -9.0575208715
+    altitude: 24.0
   - latitude: 41.686526
     longitude: -9.0575291001
+    altitude: 24.0
   - latitude: 41.6864949904
     longitude: -9.0575208715
+    altitude: 24.0
   - latitude: 41.6864687017
     longitude: -9.0574974383
+    altitude: 24.0
   - latitude: 41.6864511362
     longitude: -9.0574623681
+    altitude: 24.0
   - latitude: 41.686444968
     longitude: -9.057421
+    altitude: 24.0
   - latitude: 41.6864511362
     longitude: -9.0573796319
+    altitude: 24.0
   - latitude: 41.6864687017
     longitude: -9.0573445617
+    altitude: 24.0
   - latitude: 41.6864949904
     longitude: -9.0573211285
+    altitude: 24.0
   - latitude: 41.686526
     longitude: -9.0573128999
+    altitude: 24.0
   nautilus:
   - latitude: 41.6870211957
     longitude: -9.0581416675
@@ -379,52 +396,77 @@ routes:
   x500_1:
   - latitude: 41.6866160356
     longitude: -9.057421
+    altitude: 24.0
   - latitude: 41.686609182
     longitude: -9.0574669646
+    altitude: 24.0
   - latitude: 41.6865896648
     longitude: -9.0575059315
+    altitude: 24.0
   - latitude: 41.6865604551
     longitude: -9.0575319683
+    altitude: 24.0
   - latitude: 41.686526
     longitude: -9.0575411113
+    altitude: 24.0
   - latitude: 41.6864915449
     longitude: -9.0575319683
+    altitude: 24.0
   - latitude: 41.6864623352
     longitude: -9.0575059315
+    altitude: 24.0
   - latitude: 41.686442818
     longitude: -9.0574669646
+    altitude: 24.0
   - latitude: 41.6864359644
     longitude: -9.057421
+    altitude: 24.0
   - latitude: 41.686442818
     longitude: -9.0573750354
+    altitude: 24.0
   - latitude: 41.6864623352
     longitude: -9.0573360685
+    altitude: 24.0
   - latitude: 41.6864915449
     longitude: -9.0573100317
+    altitude: 24.0
   - latitude: 41.686526
     longitude: -9.0573008887
+    altitude: 24.0
   - latitude: 41.6865604551
     longitude: -9.0573100317
+    altitude: 24.0
   - latitude: 41.6865896648
     longitude: -9.0573360685
+    altitude: 24.0
   - latitude: 41.686609182
     longitude: -9.0573750354
+    altitude: 24.0
   - latitude: 41.6866160356
     longitude: -9.057421
+    altitude: 24.0
   x500_2:
   - latitude: 41.6866970676
     longitude: -9.057324911
+    altitude: 31.0
   - latitude: 41.6866430463
     longitude: -9.0571807775
+    altitude: 31.0
   - latitude: 41.6864899858
     longitude: -9.0571567552
+    altitude: 31.0
   - latitude: 41.6863549324
     longitude: -9.0573369221
+    altitude: 31.0
   - latitude: 41.6863819431
     longitude: -9.0575891558
+    altitude: 31.0
   - latitude: 41.6865530107
     longitude: -9.0576612225
+    altitude: 31.0
   - latitude: 41.686688064
     longitude: -9.0575531224
+    altitude: 31.0
   - latitude: 41.6866970676
     longitude: -9.057324911
+    altitude: 31.0
