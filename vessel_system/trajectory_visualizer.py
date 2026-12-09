@@ -56,12 +56,16 @@ class TrajectoryVisualizer(Node):
             elif name == 'x500_2':
                 desired_height = float(uav_altitudes[1])
 
-            _, waypoints = load_waypoints(waypoint_file, route, with_depth=with_depth)
+            _, waypoints = load_waypoints(
+                waypoint_file, route, with_depth=with_depth,
+                with_altitude=name.startswith('x500_'),
+            )
             desired = self.line_marker(
                 marker_id * 2, name, 'planned', colour, self.desired_width, 0.78,
             )
             for waypoint in waypoints:
-                z = -waypoint[2] if with_depth else desired_height
+                z = waypoint[2] if name.startswith('x500_') else (
+                    -waypoint[2] if with_depth else desired_height)
                 desired.points.append(Point(x=waypoint[0], y=waypoint[1], z=z))
             self.markers[(name, 'planned')] = desired
             self.markers[(name, 'label')] = self.label_marker(

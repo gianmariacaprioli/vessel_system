@@ -12,10 +12,13 @@ routes:
   x500:
   - latitude: 36.5098
     longitude: -6.2625
+    altitude: 10.0
   - latitude: 36.5105
     longitude: -6.261
+    altitude: 10.0
   - latitude: 36.50925
     longitude: -6.26036
+    altitude: 10.0
   uuv_bluerov2_heavy:
   - latitude: 36.509513
     longitude: -6.262906
