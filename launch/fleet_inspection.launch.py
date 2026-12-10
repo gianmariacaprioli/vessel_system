@@ -39,7 +39,8 @@ def fleet(context):
 
     tug_controller = (
         controller('usv_controller', 'tug_boat', model='tug_boat',
-                   waypoint_file=waypoint_file, max_speed=1.6, use_gps=False, approach_gain=0.5)
+                   waypoint_file=waypoint_file, max_speed=1.6, use_gps=False,
+                   approach_gain=0.5, waypoint_tolerance=1.5)
         if viana else
         controller('usv_path_manager', 'tug_boat', model='tug_boat',
                    waypoint_file=waypoint_file, entry_speed=0.95, entry_length=24.0, path_mode='continuous_path')
