@@ -15,6 +15,14 @@ routes:
     longitude: -8.8387426352
   - latitude: 41.6855724484
     longitude: -8.838577
+  - latitude: 41.6855679466
+    longitude: -8.8388532524
+  - latitude: 41.6857750285
+    longitude: -8.8388772743
+  - latitude: 41.6859370925
+    longitude: -8.8388412414
+  - latitude: 41.6859821103
+    longitude: -8.8387211317
   x500:
   - latitude: 41.6856529194
     longitude: -8.838782616
@@ -53,6 +61,21 @@ routes:
   - latitude: 41.6855409359
     longitude: -8.838577
     depth: 2.5
+  - latitude: 41.6855139253
+    longitude: -8.8383247696
+    depth: 2.0
+  - latitude: 41.685784032
+    longitude: -8.8382887367
+    depth: 2.0
+  - latitude: 41.6860001175
+    longitude: -8.8383007476
+    depth: 2.0
+  - latitude: 41.6861441744
+    longitude: -8.8383127586
+    depth: 2.0
+  - latitude: 41.6861441744
+    longitude: -8.8384328683
+    depth: 2.0
   tug_boat:
   - latitude: 41.6853608647
     longitude: -8.8381686269

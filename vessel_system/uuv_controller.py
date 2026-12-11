@@ -19,6 +19,8 @@ from nav_msgs.msg import Odometry
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.parameter import Parameter
+from rclpy.qos import DurabilityPolicy, QoSProfile
+from std_msgs.msg import Bool
 
 from .gps_waypoints import gps_to_enu, load_waypoints, waypoint_config
 
@@ -129,6 +131,11 @@ class UuvController(Node):
         self.motor_slew_rate = 1.5  # normalized command per second
         self.dt = 0.05
 
+        self.completion_pub = self.create_publisher(
+            Bool, '/uuv_bluerov2_heavy/mission_complete',
+            QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL),
+        )
+        self.completion_pub.publish(Bool(data=False))
         self.actuator_pub = self.create_publisher(
             Actuators,
             '/uuv_bluerov2_heavy/command/motor_speed',
@@ -196,6 +203,7 @@ class UuvController(Node):
         self.waypoints = [(float(msg.x), float(msg.y), depth)]
         self.waypoint_index = 0
         self.mission_complete = False
+        self.completion_pub.publish(Bool(data=False))
         self.mode = 'waypoint'
         self.depth_integral = 0.0
         self.get_logger().info(
@@ -277,6 +285,7 @@ class UuvController(Node):
         if self.waypoint_index >= len(self.waypoints):
             if not self.mission_complete:
                 self.mission_complete = True
+                self.completion_pub.publish(Bool(data=True))
                 self.get_logger().info('Missione UUV completata')
             return 0.0, 0.0, 0.0, self.target_depth
 

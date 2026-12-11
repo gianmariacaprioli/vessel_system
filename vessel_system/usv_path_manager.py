@@ -8,6 +8,8 @@ from nav_msgs.msg import Odometry
 import rclpy
 from rclpy.node import Node
 from rclpy.parameter import Parameter
+from rclpy.qos import DurabilityPolicy, QoSProfile
+from std_msgs.msg import Bool
 from sensor_msgs.msg import NavSatFix
 
 from .gps_waypoints import gps_to_enu, load_waypoints, waypoint_config
@@ -19,6 +21,11 @@ class USVPathManager(Node):
         super().__init__(node_name)
         model, self.profile = declare_model(self)
         namespace = model_namespace(model)
+        self.completion_pub = self.create_publisher(
+            Bool, f'/{namespace}/mission_complete',
+            QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL),
+        )
+        self.completion_pub.publish(Bool(data=False))
         mode = self.declare_parameter('path_mode', default_mode).value
         if mode not in ('waypoint', 'continuous_path'):
             raise ValueError(f'Unsupported path_mode: {mode!r}')
@@ -111,6 +118,7 @@ class USVPathManager(Node):
             self.get_logger().info(f'Waypoint {self.current_wp_index} raggiunto!')
             self.current_wp_index += 1
             if self.current_wp_index == len(self.points):
+                self.completion_pub.publish(Bool(data=True))
                 self.get_logger().info('Missione waypoint completata.')
                 return
             wp_x, wp_y = self.points[self.current_wp_index]
@@ -169,6 +177,7 @@ class USVPathManager(Node):
             command.torque.z = -35000.0 * self.yaw_rate
             if not self.finished:
                 self.finished = True
+                self.completion_pub.publish(Bool(data=True))
                 self.get_logger().info('Vessel completed one platform circuit.')
         else:
             x, y = self.position

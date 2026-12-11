@@ -11,7 +11,7 @@ and actuator mixing.
 import math
 
 import rclpy
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 
@@ -54,6 +54,16 @@ class X500WaypointManager(Node):
             ]
         self.return_to_takeoff = self.declare_parameter('return_to_takeoff', False).value
 
+        self.land_on_return = self.declare_parameter('land_on_return', False).value
+        if self.land_on_return and (not use_odometry or not self.return_to_takeoff or self.takeoff_only):
+            raise ValueError('Landing requires odometry and a mission that returns to takeoff')
+        self.takeoff_height = None
+        self.return_height = None
+        self.descending = False
+        self.touchdown_since = None
+        self.vertical_speed = math.inf
+        self.landed = False
+
         # ------------------------------------------------------------
         # State
         # ------------------------------------------------------------
@@ -92,12 +102,16 @@ class X500WaypointManager(Node):
 
         # Tolerances
         self.position_tolerance = self.declare_parameter('position_tolerance', 3.0).value
-        self.altitude_tolerance = 0.15 if self.takeoff_only else 0.5
+        self.altitude_tolerance = self.declare_parameter(
+            'altitude_tolerance', 0.15 if self.takeoff_only else 0.5).value
+        self.track_3d_segments = self.declare_parameter('track_3d_segments', False).value
+        self.segment_lookahead = self.declare_parameter('segment_lookahead', 2.0).value
 
         # Velocity limits
         self.max_horizontal_velocity = self.declare_parameter(
             'max_horizontal_velocity', 3.0).value
-        self.max_vertical_velocity = 1.0    # m/s
+        self.max_vertical_velocity = self.declare_parameter(
+            'max_vertical_velocity', 1.0).value
 
         # Proportional gain
         self.kp_xy = 0.5
@@ -106,6 +120,11 @@ class X500WaypointManager(Node):
         # ------------------------------------------------------------
         # ROS interfaces
         # ------------------------------------------------------------
+        self.completion_pub = self.create_publisher(
+            Bool, f'/{vehicle}/mission_complete',
+            QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL),
+        )
+        self.completion_pub.publish(Bool(data=False))
         self.cmd_pub = self.create_publisher(
             Twist,
             f'/{vehicle}/cmd_vel',
@@ -153,6 +172,7 @@ class X500WaypointManager(Node):
         if all(map(math.isfinite, (position.x, position.y, position.z))):
             self.position = (position.x, position.y, position.z)
             self.yaw = self.yaw_from_quaternion(msg.pose.pose.orientation)
+            self.vertical_speed = msg.twist.twist.linear.z
             if self.wait_for_deck:
                 self.drone_odometry = msg
 
@@ -220,10 +240,10 @@ class X500WaypointManager(Node):
     # ------------------------------------------------------------
     # Publish enable
     # ------------------------------------------------------------
-    def enable_drone(self):
+    def enable_drone(self, enabled=True):
 
         msg = Bool()
-        msg.data = True
+        msg.data = enabled
 
         self.enable_pub.publish(msg)
 
@@ -256,7 +276,46 @@ class X500WaypointManager(Node):
     # ------------------------------------------------------------
     # Control loop
     # ------------------------------------------------------------
+    def return_and_land(self, x, y, z):
+        home_x, home_y = self.takeoff_xy
+        dx, dy = home_x - x, home_y - y
+        distance = math.hypot(dx, dy)
+        if self.return_height is None:
+            self.return_height = max(z, self.takeoff_altitude)
+            self.get_logger().info('Route complete. Returning to the A36 landing point.')
+
+        vx, vy = (self.clamp(self.kp_xy * delta, -1.0, 1.0) for delta in (dx, dy))
+        if not self.descending:
+            if distance > 0.35 or abs(z - self.return_height) > 0.5:
+                vz = self.clamp(self.kp_z * (self.return_height - z), -0.5, 0.5)
+                self.publish_velocity(vx, vy, vz)
+                return
+            self.descending = True
+            self.get_logger().info('Above the landing point. Descending onto the deck.')
+
+        now = self.get_clock().now().nanoseconds
+        near_deck = abs(z - self.takeoff_height) < 0.22
+        if distance < 0.45 and near_deck and abs(self.vertical_speed) < 0.08:
+            if self.touchdown_since is None:
+                self.touchdown_since = now
+            if now - self.touchdown_since >= 800_000_000:
+                self.landed = True
+                self.completion_pub.publish(Bool(data=True))
+                self.publish_velocity(0.0, 0.0, 0.0)
+                self.enable_drone(False)
+                self.get_logger().info(f'Landing complete at z={z:.2f} m. Motors disarmed.')
+                return
+        else:
+            self.touchdown_since = None
+
+        # Hold vertical motion if no longer centred over the landing point.
+        vz = (-0.22 if z < self.takeoff_height + 1.0 else -0.65) if distance < 0.45 else 0.0
+        self.publish_velocity(vx, vy, vz)
+
     def control_loop(self):
+        if self.landed:
+            self.enable_drone(False)
+            return
 
         if self.position is None:
             self.get_logger().info(
@@ -288,6 +347,7 @@ class X500WaypointManager(Node):
         if not self.takeoff_done or self.takeoff_only:
             if self.return_to_takeoff and self.takeoff_xy is None:
                 self.takeoff_xy = (x, y)
+                self.takeoff_height = z
             elif self.column_orbit_radius > 0.0 and self.takeoff_xy is None:
                 self.takeoff_xy = (x, y)
                 angle = math.atan2(y, x)
@@ -338,6 +398,9 @@ class X500WaypointManager(Node):
         # ALL WAYPOINTS COMPLETED
         # --------------------------------------------------------
         if self.current_wp >= len(self.waypoints):
+            if self.land_on_return:
+                self.return_and_land(x, y, z)
+                return
             if self.takeoff_xy is not None:
                 home_x, home_y = self.takeoff_xy
                 self.publish_velocity(
@@ -347,12 +410,14 @@ class X500WaypointManager(Node):
                 )
                 if not self.finished:
                     self.finished = True
+                    self.completion_pub.publish(Bool(data=True))
                     self.get_logger().info('Route complete. Hovering above the takeoff point.')
                 return
 
             if not self.finished:
 
                 self.finished = True
+                self.completion_pub.publish(Bool(data=True))
 
                 self.publish_velocity(
                     0.0,
@@ -396,6 +461,26 @@ class X500WaypointManager(Node):
             self.current_wp += 1
 
             return
+
+        if self.track_3d_segments and self.current_wp > 0:
+            start = self.waypoints[self.current_wp - 1]
+            end = self.waypoints[self.current_wp]
+            position = (x, y, z)
+            leg = tuple(b - a for a, b in zip(start, end))
+            length = math.hypot(*leg)
+            if length > 0.0:
+                along = sum((p - a) * d for p, a, d in zip(position, start, leg)) / length
+                fraction = self.clamp((along + self.segment_lookahead) / length, 0.0, 1.0)
+                vx, vy, vz = (
+                    0.5 * (a + fraction * d - p)
+                    for a, d, p in zip(start, leg, position)
+                )
+                scale = max(
+                    1.0, math.hypot(vx, vy) / self.max_horizontal_velocity,
+                    abs(vz) / self.max_vertical_velocity,
+                )
+                self.publish_velocity(vx / scale, vy / scale, vz / scale)
+                return
 
         # --------------------------------------------------------
         # Proportional velocity controller
