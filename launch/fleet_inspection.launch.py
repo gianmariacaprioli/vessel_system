@@ -34,16 +34,16 @@ def fleet(context):
     if not math.isfinite(countdown) or countdown < 0:
         raise ValueError('countdown must be a finite nonnegative number')
     missions = []
-    expected = ['a36_ocean_infinity', 'durius' if viana else 'floating_windturbine']
+    expected = ['a36_ocean_infinity', 'water_plane',
+                'durius' if viana else 'floating_windturbine']
+    expected.append('viana_port_terrain' if viana else 'ocean_depths')
 
     def enabled(vehicle, spawn, *controllers):
         condition = IfCondition(LaunchConfiguration(f'spawn_{vehicle}'))
-        if not countdown:
-            return GroupAction([spawn, *controllers], condition=condition)
         if condition.evaluate(context):
             expected.append({'nautilus': 'nautilus_vessel', 'uuv': 'uuv_bluerov2_heavy'}.get(vehicle, vehicle))
             missions.extend(controllers)
-        return GroupAction([spawn], condition=condition)
+        return GroupAction([spawn] if spawn else [], condition=condition)
 
     def controller(executable, namespace, **parameters):
         return Node(
@@ -66,7 +66,8 @@ def fleet(context):
         start_rviz=LaunchConfiguration('start_rviz'),
         rviz_config='fleet_viz.rviz' if viana else 'ocean_fleet_viz.rviz',
         camera_director=LaunchConfiguration('camera_director'),
-        # The fleet explicitly spawns vehicles here, with different initial poses.
+        # DURIUS and the turbine are already in their worlds; create the other scene models.
+        spawn_scene='true', spawn_durius='false',
         **{f'spawn_{name}': 'false' for name in ('tug_boat', 'nautilus', 'uuv', 'uav')},
     )]), Node(
         package='vessel_system', executable='trajectory_visualizer',
@@ -75,6 +76,8 @@ def fleet(context):
             'use_sim_time': True,
             'frame_id': world,
             'waypoint_file': waypoint_file,
+            'vehicles': [name for name in VEHICLES
+                         if IfCondition(LaunchConfiguration(f'spawn_{name}')).evaluate(context)],
             'uav_altitudes': [14.0, 19.0] if viana else [55.0, 15.0],
         }],
         condition=IfCondition(LaunchConfiguration('show_trajectories')),
@@ -128,7 +131,7 @@ def fleet(context):
                        max_vertical_velocity=1.65 if inspect_blades else 1.0,
                        max_horizontal_velocity=2.2 if viana or inspect_blades else 1.6),
         ))
-    if countdown and missions:
+    if missions:
         gate = ExecuteProcess(
             cmd=['bash', '-c', """
                 delay=$1
@@ -144,13 +147,13 @@ def fleet(context):
                         fi
                     done
                     if [[ "$ready" == true ]]; then
-                        echo "Fleet spawned. Mission starts in $delay seconds."
-                        sleep "$delay"
+                        echo "Fleet ready. Mission starts in $delay seconds."
+                        if [[ "$delay" != 0 && "$delay" != 0.0 ]]; then sleep "$delay"; fi
                         exit 0
                     fi
                     sleep 0.5
                 done
-                echo 'Timed out waiting for fleet spawn; missions were not started.' >&2
+                echo 'Timed out waiting for fleet models; missions were not started.' >&2
                 exit 1
             """, 'fleet-countdown', str(countdown), *expected],
             name='fleet_countdown',
@@ -180,6 +183,8 @@ def generate_launch_description():
         DeclareLaunchArgument('nautilus_perception', default_value='false'),
         DeclareLaunchArgument('camera_director', default_value='true',
                               description='Rotate the Gazebo camera through fleet views.'),
-        *[DeclareLaunchArgument(f'spawn_{name}', default_value='true') for name in VEHICLES],
+        # Set spawn_tug_boat to true to restore its spawn, sensors, controllers and route.
+        *[DeclareLaunchArgument(f'spawn_{name}', default_value='false' if name == 'tug_boat' else 'true')
+          for name in VEHICLES],
         OpaqueFunction(function=fleet),
     ])

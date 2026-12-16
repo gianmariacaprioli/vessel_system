@@ -38,6 +38,8 @@ class TrajectoryVisualizer(Node):
         self.minimum_spacing = float(self.declare_parameter('minimum_spacing', 0.15).value)
         self.max_actual_points = int(self.declare_parameter('max_actual_points', 12000).value)
         uav_altitudes = self.declare_parameter('uav_altitudes', [14.0, 19.0]).value
+        enabled_vehicles = set(self.declare_parameter(
+            'vehicles', [name for name, *_ in VEHICLES]).value)
         if len(uav_altitudes) != 2:
             raise ValueError('uav_altitudes must contain the X500 1 and X500 2 altitudes')
 
@@ -46,9 +48,10 @@ class TrajectoryVisualizer(Node):
         qos.reliability = ReliabilityPolicy.RELIABLE
         self.publisher = self.create_publisher(MarkerArray, '/fleet/trajectories', qos)
         self.markers = {}
-        self.actual_points = {name: [] for name, *_ in VEHICLES}
+        self.actual_points = {name: [] for name, *_ in VEHICLES if name in enabled_vehicles}
 
-        for marker_id, (name, route, topic, colour, height) in enumerate(VEHICLES):
+        for marker_id, (name, route, topic, colour, height) in enumerate(
+                vehicle for vehicle in VEHICLES if vehicle[0] in enabled_vehicles):
             desired_height = height
             with_depth = name == 'uuv'
             if name == 'x500_1':
